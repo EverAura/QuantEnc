@@ -1,0 +1,5 @@
+-r requirements.txt
+Nuitka==4.3.5
+pytest>=8.0
+pytest-qt>=4.4
+imageio>=2.34

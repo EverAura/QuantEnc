@@ -1,0 +1,37 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Nuitka & PyInstaller build outputs
+*.build/
+*.dist/
+*.onefile-build/
+*.exe
+bin/*
+!bin/.gitkeep
+*.app/
+dist/
+build/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Pytest & coverage
+.pytest_cache/
+.coverage
+
+# Local runtime databases & accidental test keys/archives
+data/
+*.db
+*.key
+*.age
+__pycache__/
+*.py[cod]

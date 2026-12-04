@@ -1,0 +1,180 @@
+name: Test & Multi-Platform Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform_name: windows-x64
+            ext: .exe
+          - os: ubuntu-latest
+            platform_name: linux-x64
+            ext: ""
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Linux Qt/X11 & Nuitka dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-shape0 libdbus-1-3 xvfb patchelf ccache
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: Install native age binaries into bin/
+        run: python scripts/setup_bins.py
+
+      - name: Run pytest suite
+        shell: bash
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            pytest -v
+          else
+            QT_QPA_PLATFORM=offscreen pytest -v
+          fi
+
+      - name: Build standalone app with Nuitka (on tag push or manual run)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          EXTRA_DATA=""
+          if [ -d "fonts" ]; then
+            EXTRA_DATA="--include-data-dir=fonts=fonts"
+          fi
+
+          LICENSE_DATA=""
+          if [ -f "LICENSE" ]; then
+            LICENSE_DATA="$LICENSE_DATA --include-data-files=LICENSE=LICENSE"
+          fi
+          if [ -f "THIRD_PARTY_NOTICES.md" ]; then
+            LICENSE_DATA="$LICENSE_DATA --include-data-files=THIRD_PARTY_NOTICES.md=THIRD_PARTY_NOTICES.md"
+          fi
+
+          PLATFORM_FLAGS=""
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            PLATFORM_FLAGS="--windows-icon-from-ico=assets/logo.ico --windows-console-mode=disable --noinclude-dlls=opengl32sw.dll"
+          fi
+
+          python -m nuitka \
+            --standalone \
+            --assume-yes-for-downloads \
+            --enable-plugin=pyside6 \
+            --include-qt-plugins=qml,imageformats \
+            --include-data-dir=qml=qml \
+            --include-raw-dir=bin=bin \
+            --noinclude-data-files=bin/.gitkeep \
+            --noinclude-data-files=PySide6/qml/QtWebEngine/** \
+            --noinclude-data-files=PySide6/qml/QtQuick3D/** \
+            --noinclude-data-files=PySide6/qml/QtMultimedia/** \
+            --noinclude-data-files=PySide6/qml/QtCharts/** \
+            --noinclude-data-files=PySide6/qml/QtGraphs/** \
+            --noinclude-data-files=PySide6/qml/QtLocation/** \
+            --noinclude-data-files=PySide6/qml/QtPositioning/** \
+            --noinclude-data-files=PySide6/qml/QtSensors/** \
+            --noinclude-data-files=PySide6/qml/QtTest/** \
+            --noinclude-data-files=PySide6/qml/QtVirtualKeyboard/** \
+            --noinclude-data-files=PySide6/qml/Qt3D/** \
+            --noinclude-data-files=PySide6/translations/** \
+            --include-data-files=assets/logo.png=assets/logo.png \
+            $LICENSE_DATA \
+            $PLATFORM_FLAGS \
+            $EXTRA_DATA \
+            --nofollow-import-to=PySide6.QtWebEngineCore,PySide6.QtWebEngineQuick,PySide6.QtWebEngineWidgets,PySide6.Qt3DCore,PySide6.Qt3DRender,PySide6.QtMultimedia,PySide6.QtCharts,PySide6.QtPdf,PySide6.QtLocation,PySide6.QtPositioning,PySide6.QtSensors,PySide6.QtWebSockets,PySide6.QtWebChannel,PySide6.QtWebView,PySide6.QtRemoteObjects,PySide6.QtDataVisualization,PySide6.QtGraphs,PySide6.QtSpatialAudio,PySide6.QtTextToSpeech,PySide6.QtVirtualKeyboard,PySide6.QtStateMachine,PySide6.QtScxml,PySide6.QtTest,PySide6.QtQuickTest \
+            --noinclude-dlls=*Qt6WebEngine* \
+            --noinclude-dlls=*Qt6Pdf* \
+            --noinclude-dlls=*Qt63D* \
+            --noinclude-dlls=*Qt6Multimedia* \
+            --noinclude-dlls=*Qt6Charts* \
+            --noinclude-dlls=*Qt6Quick3D* \
+            --noinclude-dlls=*Qt6Location* \
+            --noinclude-dlls=*Qt6Positioning* \
+            --noinclude-dlls=*Qt6Sensors* \
+            --noinclude-dlls=*Qt6WebSockets* \
+            --noinclude-dlls=*Qt6WebChannel* \
+            --noinclude-dlls=*Qt6WebView* \
+            --noinclude-dlls=*Qt6QmlNetwork* \
+            --noinclude-dlls=*Qt6RemoteObjects* \
+            --noinclude-dlls=*Qt6DataVisualization* \
+            --noinclude-dlls=*Qt6Graphs* \
+            --noinclude-dlls=*Qt6QuickParticles* \
+            --noinclude-dlls=*Qt6SpatialAudio* \
+            --noinclude-dlls=*Qt6TextToSpeech* \
+            --noinclude-dlls=*Qt6VirtualKeyboard* \
+            --noinclude-dlls=*Qt6StateMachine* \
+            --noinclude-dlls=*Qt6Scxml* \
+            --noinclude-dlls=*Qt6Test* \
+            --noinclude-dlls=*Qt6QuickTest* \
+            --noinclude-dlls=*Qt6QuickTimeline* \
+            --noinclude-dlls=*Qt6QuickVectorImage* \
+            --noinclude-dlls=*Qt6QuickControls2Fluent* \
+            --noinclude-dlls=*Qt6QuickControls2Material* \
+            --noinclude-dlls=*Qt6QuickControls2Universal* \
+            --noinclude-dlls=*Qt6QuickControls2Fusion* \
+            --noinclude-dlls=*Qt6QuickControls2Imagine* \
+            --noinclude-dlls=*Qt6Labs* \
+            --output-dir=dist \
+            --output-filename=QuantEnc${{ matrix.ext }} \
+            main.py
+
+      - name: Package archive & generate SHA256 checksum
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          mkdir -p release_assets
+
+          TAG_LABEL="${GITHUB_REF_NAME}"
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            TAG_LABEL="dev-${GITHUB_SHA::7}"
+          fi
+          ASSET_BASE="QuantEnc-${TAG_LABEL}-${{ matrix.platform_name }}"
+
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            python -c "import shutil; shutil.make_archive('release_assets/${ASSET_BASE}', 'zip', 'dist/main.dist')"
+            FILE="release_assets/${ASSET_BASE}.zip"
+          else
+            tar -czf "release_assets/${ASSET_BASE}.tar.gz" -C dist/main.dist .
+            FILE="release_assets/${ASSET_BASE}.tar.gz"
+          fi
+
+          python -c "import hashlib, pathlib; p = pathlib.Path('$FILE'); h = hashlib.sha256(p.read_bytes()).hexdigest(); pathlib.Path(f'{p}.sha256').write_text(f'{h}  {p.name}\n', encoding='utf-8')"
+
+      - name: Upload workflow artifacts (manual runs)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuantEnc-${{ matrix.platform_name }}
+          path: release_assets/*
+          retention-days: 5
+
+      - name: Upload assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_assets/*
+          generate_release_notes: true

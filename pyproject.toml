@@ -1,0 +1,38 @@
+[project]
+name = "QuantEnc"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.pyside6-project]
+files = [
+    "main.py",
+    "version.py",
+    "assets/logo.png",
+    "utils/__init__.py",
+    "utils/win32_icon.py",
+    "models/__init__.py",
+    "models/key_model.py",
+    "models/file_model.py",
+    "database/__init__.py",
+    "database/db.py",
+    "services/__init__.py",
+    "services/age_service.py",
+    "qml/main.qml",
+    "qml/theme/qmldir",
+    "qml/theme/Theme.qml",
+    "qml/components/GlassButton.qml",
+    "qml/components/GlassInput.qml",
+    "qml/components/MatIcon.qml",
+    "qml/components/StatusPill.qml",
+    "qml/components/TitleBar.qml",
+    "qml/navigation/BottomNav.qml",
+    "qml/views/home/HomeView.qml",
+    "qml/views/home/FileQueueList.qml",
+    "qml/views/home/FileProcessView.qml",
+    "qml/views/keys/KeyView.qml",
+    "qml/views/keys/KeyList.qml",
+    "qml/views/keys/KeyForm.qml",
+    "qml/views/keys/KeyShareView.qml",
+]
