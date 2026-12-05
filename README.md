@@ -14,7 +14,17 @@
 
 *A frosted-glass, cross-platform desktop interface built on top of official [`age`](https://github.com/FiloSottile/age) v1.4.0+ binaries—designed for effortless post-quantum storage encryption, multi-recipient file sharing, backward-compatible legacy decryption, and complete local privacy.*
 
-[Download Latest Release](https://github.com/EverAura/QuantEnc/releases) · [Report Bug](https://github.com/EverAura/QuantEnc/issues) · [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+<p>
+  <a href="https://github.com/EverAura/QuantEnc/releases/latest">
+    <img src="https://img.shields.io/badge/Download_Latest_Release-5A2CA0?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMjEgMTV2NGEyIDIgMCAwIDEtMiAySDVhMiAyIDAgMCAxLTItMnYtNCIvPjxwb2x5bGluZSBwb2ludHM9IjcgMTAgMTIgMTUgMTcgMTAiLz48bGluZSB4MT0iMTIiIHgyPSIxMiIgeTE9IjE1IiB5Mj0iMyIvPjwvc3ZnPg==" alt="Download Latest Release" />
+  </a>
+  <a href="https://github.com/EverAura/QuantEnc/issues">
+    <img src="https://img.shields.io/badge/Report_Bug-24292F?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJtOCAyIDEuODggMS44OCIvPjxwYXRoIGQ9Ik0xNC4xMiAzLjg4IDE2IDIiLz48cGF0aCBkPSJNOSA3LjEzdi0xYTMuMDAzIDMuMDAzIDAgMSAxIDYgMHYxIi8+PHBhdGggZD0iTTEyIDIwYy0zLjMgMC02LTIuNy02LTZ2LTNhNCA0IDAgMCAxIDQtNGg0YTQgNCAwIDAgMSA0IDR2M2MwIDMuMy0yLjcgNi02IDYiLz48cGF0aCBkPSJNMTIgMjB2LTkiLz48cGF0aCBkPSJNNi41MyA5QzQuNiA4LjggMyA3LjEgMyA1Ii8+PHBhdGggZD0iTTYgMTNIMiIvPjxwYXRoIGQ9Ik0zIDIxYzAtMi4xIDEuNy0zLjkgMy44LTQiLz48cGF0aCBkPSJNMjAuOTcgNWMwIDIuMS0xLjYgMy44LTMuNSA0Ii8+PHBhdGggZD0iTTIyIDEzaC00Ii8+PHBhdGggZD0iTTE3LjIgMTdjMi4xLjEgMy44IDEuOSAzLjggNCIvPjwvc3ZnPg==" alt="Report Bug" />
+  </a>
+  <a href="THIRD_PARTY_NOTICES.md">
+    <img src="https://img.shields.io/badge/Third--Party_Notices-24292F?style=for-the-badge&logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTUgMkg2YTIgMiAwIDAgMC0yIDJ2MTZhMiAyIDAgMCAwIDIgMmgxMmEyIDIgMCAwIDAgMi0yVjdaIi8+PHBhdGggZD0iTTE0IDJ2NGEyIDIgMCAwIDAgMiAyaDQiLz48cGF0aCBkPSJNMTAgOUg4Ii8+PHBhdGggZD0iTTE2IDEzSDgiLz48cGF0aCBkPSJNMTYgMTdIOCIvPjwvc3ZnPg==" alt="Third-Party Notices" />
+  </a>
+</p>
 
 </div>
 
@@ -22,21 +32,21 @@
 
 ## Interface & Workflow Preview
 
-| Spatial Dropzone Portal | Split Encrypted & Plain Workspace |
-| :---: | :---: |
-| ![Home Dropzone](assets/home.png) | ![Workspace Encryption](assets/workspace-1.png) |
-
-| Multi-Recipient PQ & Decryption | Saved Keys & Availability |
-| :---: | :---: |
-| ![Workspace Options](assets/workspace-2.png) | ![Keys List](assets/keys-list.png) |
-
-| Offline QR Code & Key Sharing | Generate New Post-Quantum Key |
-| :---: | :---: |
-| ![Key Share](assets/key-share.png) | ![Create Key](assets/key-create.png) |
-
-| Import Existing Keyfile |
+| Spatial Dropzone Portal |
 | :---: |
-| ![Import Key](assets/key-import.png) |
+| ![Home Dropzone](assets/home.png) |
+
+| Pre-Encryption Setup (Passphrase & Multi-Recipient PQ) | Post-Encryption & Decryption Workspace |
+| :---: | :---: |
+| ![Workspace Pre-Encryption](assets/workspace-1.png) | ![Workspace Post-Encryption](assets/workspace-2.png) |
+
+| Saved Keys & Availability | Offline QR Code & Key Sharing |
+| :---: | :---: |
+| ![Keys List](assets/keys-list.png) | ![Key Share](assets/key-share.png) |
+
+| Generate New Post-Quantum Key | Import Existing Keyfile |
+| :---: | :---: |
+| ![Create Key](assets/key-create.png) | ![Import Key](assets/key-import.png) |
 
 ---
 
@@ -161,6 +171,9 @@ When creating a new keypair in the **Keys** tab, you choose the destination fold
 ### Prerequisites
 - **Python 3.12+** (64-bit)
 - **Git** & a C/C++ compiler toolchain (MSVC or MinGW64 on Windows, GCC/Clang on Linux, Xcode Command Line Tools on macOS) for Nuitka standalone builds
+
+> [!NOTE]
+> On Windows, manual compiler installation is optional. Nuitka can automatically download and configure Zig or MinGW64 on first run.
 
 ### 1. Clone & Install Dependencies
 
