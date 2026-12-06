@@ -193,7 +193,7 @@ pip install -r requirements-dev.txt
 
 ### 2. Fetch Official `age` Binaries
 
-Run the setup script to download and verify the official maintainer binaries into `bin/`:
+Run the setup script to download the official maintainer binaries from `FiloSottile/age` GitHub Releases and verify their SHA-256 digests before extracting into `bin/`:
 
 ```bash
 python scripts/setup_bins.py
