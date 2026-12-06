@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Download official FiloSottile/age release binaries (`age`, `age-keygen`,
+Download and verify official FiloSottile/age release binaries (`age`, `age-keygen`,
 `age-inspect`, and `age-plugin-batchpass`) for the current OS & architecture
 into `QuantEnc/bin/`.
 
@@ -12,9 +12,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import os
 import platform
+import re
 import shutil
 import stat
 import sys
@@ -53,6 +55,35 @@ def detect_target() -> tuple[str, str, str]:
     return os_tag, arch_tag, ext
 
 
+def fetch_github_sha256(version: str, archive_name: str) -> str:
+    """Fetch the official SHA-256 digest from GitHub's expanded release assets page."""
+
+    assets_url = (
+        f"https://github.com/FiloSottile/age/releases/expanded_assets/{version}"
+    )
+
+    req = urllib.request.Request(
+        assets_url,
+        headers={"User-Agent": "QuantEnc-setup-bins"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        html = resp.read().decode("utf-8", errors="replace")
+
+    pos = html.find(archive_name)
+    if pos == -1:
+        raise RuntimeError(
+            f"Asset {archive_name} not found in FiloSottile/age release {version}"
+        )
+
+    match = re.search(r"sha256:([0-9a-fA-F]{64})", html[pos : pos + 4000])
+    if not match:
+        raise RuntimeError(
+            f"No SHA-256 digest found for {archive_name} in release {version}"
+        )
+
+    return match.group(1).lower()
+
+
 def install_binaries(version: str, bin_dir: Path, force: bool = False) -> None:
     bin_dir.mkdir(parents=True, exist_ok=True)
     os_tag, arch_tag, ext = detect_target()
@@ -64,6 +95,8 @@ def install_binaries(version: str, bin_dir: Path, force: bool = False) -> None:
         return
 
     archive_name = f"age-{version}-{os_tag}-{arch_tag}.{ext}"
+    expected_sha256 = fetch_github_sha256(version, archive_name)
+
     url = (
         f"https://github.com/FiloSottile/age/releases/download/{version}/{archive_name}"
     )
@@ -72,6 +105,15 @@ def install_binaries(version: str, bin_dir: Path, force: bool = False) -> None:
     req = urllib.request.Request(url, headers={"User-Agent": "QuantEnc-setup-bins"})
     with urllib.request.urlopen(req, timeout=60) as resp:
         raw_bytes = resp.read()
+
+    actual_sha256 = hashlib.sha256(raw_bytes).hexdigest().lower()
+    if actual_sha256 != expected_sha256:
+        raise RuntimeError(
+            f"SHA-256 mismatch for {archive_name}!\n"
+            f"  Expected: {expected_sha256}\n"
+            f"  Actual:   {actual_sha256}"
+        )
+    print(f"[setup_bins] Verified SHA-256: {actual_sha256}")
 
     wanted_names = {f"{tool}{exe_suffix}" for tool in REQUIRED_TOOLS}
     extracted: set[str] = set()
@@ -119,7 +161,7 @@ def install_binaries(version: str, bin_dir: Path, force: bool = False) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Fetch official age binaries into QuantEnc/bin/."
+        description="Fetch and verify official age binaries into QuantEnc/bin/."
     )
     parser.add_argument(
         "--version",
