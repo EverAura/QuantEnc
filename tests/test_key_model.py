@@ -3,12 +3,13 @@ import shutil
 import sys
 from pathlib import Path
 
-import models.key_model as key_model_mod
 import pytest
-from database.db import KeyRepository
-from models.key_model import KeyListModel, normalize_public_key
 from PySide6.QtCore import QByteArray, QModelIndex, QUrl
 from PySide6.QtGui import QGuiApplication
+
+import models.key_model as key_model_mod
+from database.db import KeyRepository
+from models.key_model import KeyListModel, normalize_public_key
 from services.age_service import AgeService
 
 

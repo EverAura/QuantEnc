@@ -2,11 +2,12 @@ import ctypes
 import sys
 from pathlib import Path
 
-import models.file_model
-import models.key_model  # noqa: F401
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QFont, QFontDatabase, QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
+
+import models.file_model
+import models.key_model  # noqa: F401
 from utils.win32_icon import apply_win32_icon
 from version import APP_NAME, APP_VERSION
 

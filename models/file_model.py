@@ -2,7 +2,6 @@ import os
 from pathlib import Path
 from typing import Any
 
-from database.db import KeyRepository
 from PySide6.QtCore import (
     Property,
     QAbstractListModel,
@@ -14,6 +13,8 @@ from PySide6.QtCore import (
     Slot,
 )
 from PySide6.QtQml import QmlElement, QmlSingleton
+
+from database.db import KeyRepository
 from services.age_service import AgeService
 
 QML_IMPORT_NAME = "QuantEnc.Models"

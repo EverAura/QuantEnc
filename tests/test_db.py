@@ -2,8 +2,9 @@ import sqlite3
 from pathlib import Path
 
 import pytest
-from database.db import KeyRepository, get_db_path
 from PySide6.QtCore import QStandardPaths
+
+from database.db import KeyRepository, get_db_path
 
 
 def test_get_db_path_uses_appdata_and_creates_directory(monkeypatch, tmp_path: Path):

@@ -2,11 +2,12 @@ import os
 import sys
 from pathlib import Path
 
-import models.file_model as file_model_mod
 import pytest
+from PySide6.QtCore import QByteArray, QModelIndex, QUrl
+
+import models.file_model as file_model_mod
 from database.db import KeyRepository
 from models.file_model import FileListModel
-from PySide6.QtCore import QByteArray, QModelIndex, QUrl
 
 
 def _strip_external_age_from_path(
