@@ -265,27 +265,14 @@ ApplicationWindow {
                             }
                         }
 
-                        Column {
+                        Text {
                             width: parent.width - 52
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
-
-                            Text {
-                                width: parent.width
-                                text: root.noticeTitle
-                                font.pixelSize: 15
-                                font.bold: true
-                                color: Theme.textPrimary
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                text: root.noticeIsError
-                                      ? "Please check the details below"
-                                      : "Operation completed"
-                                font.pixelSize: 11
-                                color: Theme.textMuted
-                            }
+                            text: root.noticeTitle
+                            font.pixelSize: 15
+                            font.bold: true
+                            color: Theme.textPrimary
+                            elide: Text.ElideRight
                         }
                     }
 
@@ -299,10 +286,9 @@ ApplicationWindow {
                     }
 
                     GlassButton {
-                        width: 96
-                        height: 38
+                        width: parent.width
+                        height: 42
                         btnRadius: 11
-                        anchors.right: parent.right
                         leveled: dismissNoticeMouse.pressed
                         hovered: dismissNoticeMouse.containsMouse
                         onClicked: root.noticeMessage = ""
@@ -310,7 +296,7 @@ ApplicationWindow {
                         Text {
                             anchors.centerIn: parent
                             text: root.noticeIsError ? "Dismiss" : "OK"
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.bold: true
                             color: Theme.textPrimary
                         }
