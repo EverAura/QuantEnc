@@ -300,14 +300,35 @@ def test_sharing_helpers(qtbot, model: KeyListModel, tmp_path: Path):
     default_url = model.getDefaultExportUrl(str(tmp_path / "my_key.key"), "My Key")
     assert Path(default_url.toLocalFile()) == tmp_path / "my_key.pub"
 
-    # Export .pub file
-    export_dest = tmp_path / "exported" / "shared.pub"
-    with qtbot.waitSignal(model.keyNotice, timeout=5000) as blocker:
-        model.exportPublicKeyFile(
-            sample_pub, "My Key", QUrl.fromLocalFile(str(export_dest))
-        )
+    notices = []
+    model.keyNotice.connect(lambda *args: notices.append(args))
 
-    assert blocker.args[2] is False
+    # Export .pub file (success -> True, no modal)
+    export_dest = tmp_path / "exported" / "shared.pub"
+    exported = model.exportPublicKeyFile(
+        sample_pub, "My Key", QUrl.fromLocalFile(str(export_dest))
+    )
+
+    assert exported is True
+    assert notices == []
     exported_text = export_dest.read_text(encoding="utf-8")
     assert "# QuantEnc public recipient: My Key" in exported_text
     assert sample_pub in exported_text
+
+    # Export .pub file (non-local URL returns False without notice)
+    assert (
+        model.exportPublicKeyFile(sample_pub, "My Key", QUrl("https://example.com"))
+        is False
+    )
+    assert notices == []
+
+    # Export .pub file (destination blocked by an existing file -> False + error notice)
+    blocked_parent = tmp_path / "not_a_dir"
+    blocked_parent.write_text("file", encoding="utf-8")
+    with qtbot.waitSignal(model.keyNotice, timeout=5000) as err_blocker:
+        failed = model.exportPublicKeyFile(
+            sample_pub, "My Key", QUrl.fromLocalFile(str(blocked_parent / "shared.pub"))
+        )
+
+    assert failed is False
+    assert err_blocker.args[2] is True

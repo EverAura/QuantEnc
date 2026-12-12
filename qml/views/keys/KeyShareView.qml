@@ -14,6 +14,10 @@ Item {
     property string keyLocation: ""
     property bool isRecipient: false
     property bool copiedRecently: false
+    property url exportedFolderUrl: ""
+
+    onPublicKeyChanged: exportedFolderUrl = ""
+    onKeyNameChanged: exportedFolderUrl = ""
 
     Shortcut {
         sequence: "Esc"
@@ -48,11 +52,15 @@ Item {
         nameFilters: ["Age Public Key (*.pub)", "All files (*)"]
         currentFile: KeyListModel.getDefaultExportUrl(shareView.keyLocation, shareView.keyName)
         onAccepted: {
-            KeyListModel.exportPublicKeyFile(
+            const ok = KeyListModel.exportPublicKeyFile(
                 shareView.publicKey,
                 shareView.keyName,
                 selectedFile
             )
+            if (ok) {
+                const s = selectedFile.toString()
+                shareView.exportedFolderUrl = s.substring(0, s.lastIndexOf("/") + 1)
+            }
         }
     }
 
@@ -220,13 +228,14 @@ Item {
         }
 
         GlassButton {
+            readonly property bool hasExported: shareView.exportedFolderUrl.toString() !== ""
             visible: !shareView.isRecipient
             width: (parent.width - 12) / 2
             height: 44
             btnRadius: 12
             leveled: exportPubMouse.pressed
             hovered: exportPubMouse.containsMouse
-            tintColor: Theme.x25519BadgeBg
+            tintColor: hasExported ? Theme.successBg : Theme.x25519BadgeBg
 
             Row {
                 anchors.centerIn: parent
@@ -234,17 +243,17 @@ Item {
 
                 MatIcon {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "ios_share"
+                    text: parent.parent.hasExported ? "folder_open" : "ios_share"
                     font.pixelSize: 18
-                    color: Theme.x25519Accent
+                    color: parent.parent.hasExported ? Theme.successText : Theme.x25519Accent
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Export .pub"
+                    text: parent.parent.hasExported ? "Open Folder" : "Export .pub"
                     font.pixelSize: 13
                     font.bold: true
-                    color: Theme.x25519Accent
+                    color: parent.parent.hasExported ? Theme.successText : Theme.x25519Accent
                 }
             }
 
@@ -253,7 +262,13 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: exportSaveDialog.open()
+                onClicked: {
+                    if (parent.hasExported) {
+                        Qt.openUrlExternally(shareView.exportedFolderUrl)
+                    } else {
+                        exportSaveDialog.open()
+                    }
+                }
             }
         }
     }

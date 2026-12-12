@@ -260,25 +260,22 @@ class KeyListModel(QAbstractListModel):
         safe_stem = (key_name.strip().lower().replace(" ", "_") or "recipient") + ".pub"
         return QUrl.fromLocalFile(str(parent_dir / safe_stem))
 
-    @Slot(str, str, QUrl)
+    @Slot(str, str, QUrl, result=bool)
     def exportPublicKeyFile(
         self, public_key: str, key_name: str, destination_url: QUrl
-    ) -> None:
+    ) -> bool:
         if not destination_url.isLocalFile():
-            return
+            return False
         dest_path = Path(destination_url.toLocalFile())
         try:
             dest_path.parent.mkdir(parents=True, exist_ok=True)
             content = f"# QuantEnc public recipient: {key_name}\n{public_key.strip()}\n"
             dest_path.write_text(content, encoding="utf-8")
-            self.keyNotice.emit(
-                "Recipient Key Exported",
-                f"Saved public key to {dest_path.name}",
-                False,
-            )
+            return True
         except OSError as exc:
             self.keyNotice.emit(
                 "Export Failed",
                 f"Could not save recipient file: {exc}",
                 True,
             )
+            return False
