@@ -69,3 +69,12 @@ QuantEnc dynamically links against unmodified Qt 6 / PySide6 shared libraries. I
 - **Upstream:** https://github.com/google/material-design-icons
 - **Copyright:** Copyright Google LLC
 - **License:** Apache License 2.0 — https://apache.org/licenses/LICENSE-2.0
+
+---
+
+## 6. EFF Large Diceware Wordlist (`eff_large_wordlist.txt`)
+- **Upstream:** https://eff.org/deeplinks/2016/07/new-wordlists-random-passphrases
+- **Copyright:** Copyright (c) 2016 Electronic Frontier Foundation (EFF)
+- **License:** Creative Commons Attribution 3.0 United States (CC BY 3.0 US) — https://creativecommons.org/licenses/by/3.0/us/
+
+QuantEnc bundles the unmodified 7,776-word EFF Large Wordlist to support high-entropy post-quantum diceware passphrase generation.
