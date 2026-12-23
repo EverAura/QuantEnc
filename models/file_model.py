@@ -12,10 +12,12 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QmlElement, QmlSingleton
 
 from database.db import KeyRepository
 from services.age_service import AgeService
+from utils.password_gen import generate_pq_passphrase
 
 QML_IMPORT_NAME = "QuantEnc.Models"
 QML_IMPORT_MAJOR_VERSION = 1
@@ -157,6 +159,18 @@ class FileListModel(QAbstractListModel):
         url = QUrl(raw_url)
         path = url.toLocalFile() if url.isLocalFile() else raw_url
         return os.path.normpath(path) if path else ""
+
+    @Slot(bool, result=str)
+    def generatePassphrase(self, word_mode: bool = False) -> str:
+        return generate_pq_passphrase(word_mode=word_mode)
+
+    @Slot(str)
+    def copyToClipboard(self, text: str) -> None:
+        if not text:
+            return
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(text)
 
     def _find_row(self, full_path: str) -> int:
         target = os.path.normpath(full_path).lower()

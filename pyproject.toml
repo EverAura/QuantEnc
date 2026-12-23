@@ -12,6 +12,7 @@ files = [
     "assets/logo.png",
     "utils/__init__.py",
     "utils/win32_icon.py",
+    "utils/password_gen.py",
     "models/__init__.py",
     "models/key_model.py",
     "models/file_model.py",

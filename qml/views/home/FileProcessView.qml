@@ -13,17 +13,17 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Open]
-        enabled: processRoot.visible && !decryptPopup.opened && !processRoot.isBusy
+        enabled: processRoot.visible && !decryptPopup.opened && !passwordGenPopup.opened && !processRoot.isBusy
         onActivated: addMoreFilesPicker.open()
     }
     Shortcut {
         sequence: "Esc"
-        enabled: processRoot.visible && !decryptPopup.opened && !processRoot.isBusy
+        enabled: processRoot.visible && !decryptPopup.opened && !passwordGenPopup.opened && !processRoot.isBusy
         onActivated: processRoot.backRequested()
     }
     Shortcut {
         sequences: ["Ctrl+Return", "Ctrl+Enter"]
-        enabled: processRoot.visible && !decryptPopup.opened && processRoot.canStartEncryption
+        enabled: processRoot.visible && !decryptPopup.opened && !passwordGenPopup.opened && processRoot.canStartEncryption
         onActivated: processRoot.triggerEncryption()
     }
 
@@ -34,6 +34,35 @@ Item {
     property var selectedStoredPubKeys: []       // list of selected saved PQ public keys
     property string encryptPassphrase: ""
     property string encryptPassphraseConfirm: ""
+
+    // --- Password Generator Modal State (28-Char ~174-bit PQ | 10-Word ~129-bit PQ) ---
+    property string generatedPassphrase: ""
+    property bool genWordMode: false   // false = 28 random chars (default), true = 10 EFF words
+    property bool genCopied: false
+
+    function regeneratePassphrase() {
+        generatedPassphrase = FileListModel.generatePassphrase(genWordMode)
+        genCopied = false
+    }
+
+    function openPasswordGenModal() {
+        genWordMode = false
+        regeneratePassphrase()
+        passwordGenPopup.open()
+    }
+
+    function copyGeneratedPassphrase() {
+        if (!generatedPassphrase) return
+        FileListModel.copyToClipboard(generatedPassphrase)
+        genCopied = true
+    }
+
+    function applyGeneratedPassphrase() {
+        if (!genCopied || !generatedPassphrase) return
+        encryptPassphrase = generatedPassphrase
+        encryptPassphraseConfirm = generatedPassphrase
+        passwordGenPopup.close()
+    }
 
     function toggleStoredRecipient(pubKey) {
         var list = selectedStoredPubKeys.slice()
@@ -83,6 +112,11 @@ Item {
         selectedStoredPubKeys = []
         encryptPassphrase = ""
         encryptPassphraseConfirm = ""
+        generatedPassphrase = ""
+        genCopied = false
+        if (passwordGenPopup.opened) {
+            passwordGenPopup.close()
+        }
         errorHideTimer.stop()
         isErrorIconHovered = false
         isErrorCardHovered = false
@@ -1069,14 +1103,14 @@ Item {
                         onTextChanged: processRoot.archiveNameInput = text
                     }
 
-                    // Row C1: Passphrase Input + Confirm
+                    // Row C1: Passphrase Input + Confirm + Generate Button
                     Row {
                         width: parent.width
                         spacing: 8
                         visible: processRoot.encryptMethod === "passphrase"
 
                         GlassInput {
-                            width: (parent.width - 8) / 2
+                            width: (parent.width - 114) / 2
                             height: 38
                             showPasswordToggle: true
                             placeholderText: "Enter storage passphrase..."
@@ -1087,7 +1121,7 @@ Item {
                         }
 
                         GlassInput {
-                            width: (parent.width - 8) / 2
+                            width: (parent.width - 114) / 2
                             height: 38
                             showPasswordToggle: true
                             placeholderText: "Confirm passphrase..."
@@ -1095,6 +1129,44 @@ Item {
                             onTextChanged: processRoot.encryptPassphraseConfirm = text
                             Keys.onReturnPressed: processRoot.triggerEncryption()
                             Keys.onEnterPressed: processRoot.triggerEncryption()
+                        }
+
+                        GlassButton {
+                            width: 98
+                            height: 38
+                            btnRadius: 10
+                            leveled: genPassMouse.pressed
+                            hovered: genPassMouse.containsMouse
+                            tintColor: Theme.pqBadgeBg
+                            onClicked: processRoot.openPasswordGenModal()
+
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 5
+
+                                MatIcon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "casino"
+                                    font.pixelSize: 16
+                                    color: Theme.pqAccent
+                                }
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "Generate"
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    color: Theme.pqAccent
+                                }
+                            }
+
+                            MouseArea {
+                                id: genPassMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: parent.clicked()
+                            }
                         }
                     }
                     // Row C2: Multi-Recipient Saved PQ Key Selector
@@ -1658,6 +1730,471 @@ Item {
                         cursorShape: processRoot.canStartDecryption ? Qt.PointingHandCursor : Qt.ForbiddenCursor
                         enabled: processRoot.canStartDecryption
                         onClicked: parent.clicked()
+                    }
+                }
+            }
+        }
+    }
+
+    // 4B. Full-Window Blurred Frosted Glass Password Generator Popup
+    Popup {
+        id: passwordGenPopup
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(parent ? parent.width - 32 : 490, 490)
+        height: passwordGenContent.implicitHeight + 44
+        padding: 0
+        modal: true
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+        onClosed: {
+            processRoot.generatedPassphrase = ""
+            processRoot.genCopied = false
+        }
+
+        Shortcut {
+            sequence: "Esc"
+            enabled: passwordGenPopup.opened
+            onActivated: passwordGenPopup.close()
+        }
+        Shortcut {
+            sequences: ["Return", "Enter", "Ctrl+Return", "Ctrl+Enter"]
+            enabled: passwordGenPopup.opened && processRoot.genCopied
+            onActivated: processRoot.applyGeneratedPassphrase()
+        }
+
+        enter: Transition {
+            ParallelAnimation {
+                NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 150; easing.type: Easing.OutQuad }
+                NumberAnimation { property: "scale"; from: 0.96; to: 1.0; duration: 150; easing.type: Easing.OutQuad }
+            }
+        }
+
+        exit: Transition {
+            ParallelAnimation {
+                NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 120; easing.type: Easing.InQuad }
+                NumberAnimation { property: "scale"; from: 1.0; to: 0.96; duration: 120; easing.type: Easing.InQuad }
+            }
+        }
+
+        Overlay.modal: Item {
+            readonly property real cornerRadius: Window.window && Window.window.visibility === Window.Maximized
+                                                 ? 0 : Theme.radiusWindow
+
+            Item {
+                id: genBackdropMask
+                anchors.fill: parent
+                visible: false
+                layer.enabled: true
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: parent.parent.cornerRadius
+                    color: "black"
+                }
+            }
+
+            Item {
+                id: genBackdropContent
+                anchors.fill: parent
+                visible: false
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: processRoot.Window.contentItem
+                    blurEnabled: true
+                    blur: 0.35
+                    blurMax: 32
+                    visible: source !== null
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Qt.rgba(0.06, 0.09, 0.16, 0.35)
+                }
+            }
+
+            MultiEffect {
+                anchors.fill: parent
+                source: genBackdropContent
+                maskEnabled: true
+                maskSource: genBackdropMask
+            }
+        }
+
+        background: Item {
+            Rectangle {
+                id: genModalShadowSource
+                anchors.fill: parent
+                radius: Theme.radiusCard
+                color: Theme.glassModalFill
+                visible: false
+            }
+
+            MultiEffect {
+                source: genModalShadowSource
+                anchors.fill: genModalShadowSource
+                shadowEnabled: true
+                shadowColor: Theme.modalShadow
+                shadowBlur: 0.85
+                shadowHorizontalOffset: 0
+                shadowVerticalOffset: 12
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: Theme.radiusCard
+                color: Theme.glassModalFill
+                border.color: Theme.specularTopLeft
+                border.width: 1.25
+
+                Rectangle {
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 1
+                    height: parent.height * 0.45
+                    radius: parent.radius - 1
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, 0.45) }
+                        GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
+                    }
+                }
+            }
+        }
+
+        contentItem: Item {
+            Column {
+                id: passwordGenContent
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 22
+                spacing: 14
+
+                // Header (RowLayout prevents any overlap with Close button)
+                RowLayout {
+                    width: parent.width
+                    spacing: 12
+
+                    Rectangle {
+                        Layout.preferredWidth: 40
+                        Layout.preferredHeight: 40
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: 11
+                        color: Theme.pqBadgeBg
+                        border.color: Theme.pqPillBorder
+                        border.width: 1
+
+                        MatIcon {
+                            anchors.centerIn: parent
+                            text: "enhanced_encryption"
+                            font.pixelSize: 21
+                            color: Theme.pqAccent
+                        }
+                    }
+
+                    Column {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
+
+                        Text {
+                            width: parent.width
+                            text: "Generate PQ Passphrase"
+                            font.pixelSize: 14
+                            font.bold: true
+                            color: Theme.textPrimary
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            width: parent.width
+                            text: processRoot.genWordMode
+                                  ? "Post-quantum grade • ~129-bit diceware entropy"
+                                  : "Post-quantum grade • ~174-bit character entropy"
+                            font.pixelSize: 11
+                            color: Theme.pqAccent
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    GlassButton {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        Layout.alignment: Qt.AlignVCenter
+                        btnRadius: 9
+                        leveled: closeGenMouse.pressed
+                        hovered: closeGenMouse.containsMouse
+                        tintColor: closeGenMouse.containsMouse ? Theme.dangerBg : "transparent"
+                        onClicked: passwordGenPopup.close()
+
+                        MatIcon {
+                            anchors.centerIn: parent
+                            text: "close"
+                            font.pixelSize: 16
+                            color: closeGenMouse.containsMouse ? Theme.dangerHover : Theme.textSubtle
+                        }
+
+                        MouseArea {
+                            id: closeGenMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: parent.clicked()
+                        }
+                    }
+                }
+
+                // Sliding Pill Toggle (exact match to packagingSlider)
+                Rectangle {
+                    id: genModeSlider
+                    width: parent.width
+                    height: 32
+                    radius: 10
+                    color: Theme.glassSurfaceSubtle
+                    border.color: Theme.specularTopLeft
+                    border.width: 1
+
+                    Rectangle {
+                        width: (parent.width - 6) / 2
+                        height: parent.height - 6
+                        radius: 8
+                        y: 3
+                        x: !processRoot.genWordMode ? 3 : (parent.width / 2)
+                        color: Theme.glassSurfaceElevated
+                        border.color: Theme.specularTopLeft
+                        border.width: 1
+
+                        Behavior on x {
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+                    }
+
+                    Row {
+                        anchors.fill: parent
+
+                        Item {
+                            width: parent.width / 2
+                            height: parent.height
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "28 Random Chars"
+                                font.pixelSize: 11
+                                font.bold: !processRoot.genWordMode
+                                color: !processRoot.genWordMode ? Theme.pqAccent : Theme.textSubtle
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (processRoot.genWordMode) {
+                                        processRoot.genWordMode = false
+                                        processRoot.regeneratePassphrase()
+                                    }
+                                }
+                            }
+                        }
+
+                        Item {
+                            width: parent.width / 2
+                            height: parent.height
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "10 Diceware Words"
+                                font.pixelSize: 11
+                                font.bold: processRoot.genWordMode
+                                color: processRoot.genWordMode ? Theme.pqAccent : Theme.textSubtle
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!processRoot.genWordMode) {
+                                        processRoot.genWordMode = true
+                                        processRoot.regeneratePassphrase()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Generated Passphrase Box + Regenerate Button
+                Rectangle {
+                    width: parent.width
+                    height: 64
+                    radius: 11
+                    color: Theme.glassSurfaceSubtle
+                    border.color: processRoot.genCopied ? Theme.successBorder : Theme.specularTopLeft
+                    border.width: 1.25
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        TextEdit {
+                            Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
+                            text: processRoot.generatedPassphrase
+                            font.pixelSize: 13
+                            font.bold: true
+                            color: Theme.textPrimary
+                            wrapMode: TextEdit.Wrap
+                            readOnly: true
+                            selectByMouse: true
+                        }
+
+                        GlassButton {
+                            Layout.preferredWidth: 34
+                            Layout.preferredHeight: 34
+                            Layout.alignment: Qt.AlignVCenter
+                            btnRadius: 9
+                            leveled: regenMouse.pressed
+                            hovered: regenMouse.containsMouse
+                            onClicked: processRoot.regeneratePassphrase()
+
+                            MatIcon {
+                                anchors.centerIn: parent
+                                text: "refresh"
+                                font.pixelSize: 17
+                                color: Theme.textSecondary
+                            }
+
+                            MouseArea {
+                                id: regenMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: parent.clicked()
+                            }
+                        }
+                    }
+                }
+
+                // Mandatory Data-Loss Warning Box
+                Rectangle {
+                    width: parent.width
+                    height: warningRow.implicitHeight + 20
+                    radius: 10
+                    color: Theme.dangerBg
+                    border.color: Theme.dangerBorder
+                    border.width: 1
+
+                    Row {
+                        id: warningRow
+                        anchors.fill: parent
+                        anchors.margins: 10
+                        spacing: 10
+
+                        MatIcon {
+                            anchors.top: parent.top
+                            anchors.topMargin: 1
+                            text: "warning"
+                            font.pixelSize: 18
+                            color: Theme.dangerHover
+                        }
+
+                        Text {
+                            width: parent.width - 28
+                            wrapMode: Text.WordWrap
+                            font.pixelSize: 11
+                            lineHeight: 1.25
+                            color: Theme.textPrimary
+                            text: "Save this passphrase now. QuantEnc never stores it—if lost, your files cannot be recovered."
+                        }
+                    }
+                }
+
+                // Action Row: Step 1 Compulsory Copy -> Step 2 Apply
+                Row {
+                    width: parent.width
+                    spacing: 8
+
+                    GlassButton {
+                        width: (parent.width - 8) / 2
+                        height: 40
+                        btnRadius: 11
+                        leveled: copyGenMouse.pressed
+                        hovered: copyGenMouse.containsMouse
+                        tintColor: processRoot.genCopied ? Theme.successBg : Theme.x25519BadgeBg
+                        onClicked: processRoot.copyGeneratedPassphrase()
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            MatIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: processRoot.genCopied ? "check_circle" : "content_copy"
+                                font.pixelSize: 16
+                                color: processRoot.genCopied ? Theme.successText : Theme.x25519Accent
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: processRoot.genCopied ? "Copied!" : "1. Copy Passphrase"
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: processRoot.genCopied ? Theme.successText : Theme.x25519Accent
+                            }
+                        }
+
+                        MouseArea {
+                            id: copyGenMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: parent.clicked()
+                        }
+                    }
+
+                    GlassButton {
+                        width: (parent.width - 8) / 2
+                        height: 40
+                        btnRadius: 11
+                        enabled: processRoot.genCopied
+                        opacity: enabled ? 1.0 : 0.45
+                        leveled: applyGenMouse.pressed
+                        hovered: applyGenMouse.containsMouse
+                        tintColor: enabled ? Theme.pqBadgeBg : "transparent"
+                        onClicked: processRoot.applyGeneratedPassphrase()
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 6
+
+                            MatIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "done_all"
+                                font.pixelSize: 16
+                                color: Theme.pqAccent
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "2. Use Passphrase"
+                                font.pixelSize: 12
+                                font.bold: true
+                                color: Theme.pqAccent
+                            }
+                        }
+
+                        MouseArea {
+                            id: applyGenMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: processRoot.genCopied
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ForbiddenCursor
+                            onClicked: parent.clicked()
+                        }
                     }
                 }
             }

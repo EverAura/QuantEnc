@@ -199,6 +199,7 @@ jobs:
             --noinclude-data-files=PySide6/qml/Qt3D/** \
             --noinclude-data-files=PySide6/translations/** \
             --include-data-files=assets/logo.png=assets/logo.png \
+            --include-data-files=assets/eff_large_wordlist.txt=assets/eff_large_wordlist.txt \
             $LICENSE_DATA \
             $PLATFORM_FLAGS \
             $EXTRA_DATA \

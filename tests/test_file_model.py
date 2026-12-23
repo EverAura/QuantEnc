@@ -425,3 +425,75 @@ def test_decrypt_with_all_stored_keys_and_url_keyfile(
     assert dec2.read_bytes() == b"vault-contents-xyz"
     assert model.data(model.index(0, 0), FileListModel.StatusRole) == "done"
     assert model.data(model.index(0, 0), FileListModel.NameRole) == "vault (2).dat"
+
+
+# ---------------------------------------------------------------------------
+# 5. Secure Passphrase Generator & Clipboard Integration
+# ---------------------------------------------------------------------------
+
+
+def test_generate_passphrase_pq_modes(model: FileListModel):
+    # Default: 28-char CSPRNG (~174 bits) with all 4 character classes
+    p_chars = model.generatePassphrase(False)
+    assert len(p_chars) == 28
+    assert any(c.islower() for c in p_chars)
+    assert any(c.isupper() for c in p_chars)
+    assert any(c.isdigit() for c in p_chars)
+    assert any(c in "!@#$%^&*-_=+?" for c in p_chars)
+
+    # Word mode: 10 EFF diceware words (~129 bits)
+    p_words = model.generatePassphrase(True)
+    words = p_words.split("-")
+    assert len(words) == 10
+    assert all(len(w) >= 3 for w in words)
+
+    # Consecutive calls produce distinct outputs
+    assert model.generatePassphrase(False) != model.generatePassphrase(False)
+    assert model.generatePassphrase(True) != model.generatePassphrase(True)
+
+
+def test_copy_to_clipboard_and_roundtrip_encryption(
+    qtbot, model: FileListModel, tmp_path: Path
+):
+    from PySide6.QtGui import QGuiApplication
+
+    generated = model.generatePassphrase(False)
+    model.copyToClipboard(generated)
+
+    clipboard = QGuiApplication.clipboard()
+    assert clipboard is not None
+    assert clipboard.text() == generated
+
+    # Verify generated passphrase works end-to-end with real `age` encryption & decryption
+    secret_file = tmp_path / "generated_pass_test.txt"
+    secret_file.write_text("protected with generated passphrase", encoding="utf-8")
+
+    model.addUrls([str(secret_file)])
+    with qtbot.waitSignal(model.inspectionCompleted, timeout=5000):
+        model.inspectAll()
+
+    model.encryptUnencrypted(
+        as_tar=False,
+        method="passphrase",
+        stored_public_keys=[],
+        passphrase=generated,
+    )
+    qtbot.waitUntil(lambda: not model.isProcessing, timeout=15000)
+
+    encrypted_path = tmp_path / "generated_pass_test.txt.age"
+    assert encrypted_path.is_file()
+
+    model.clear()
+    model.addUrls([str(encrypted_path)])
+    with qtbot.waitSignal(model.inspectionCompleted, timeout=5000):
+        model.inspectAll()
+
+    model.decryptWithPassword(str(encrypted_path), generated)
+    qtbot.waitUntil(lambda: not model.isProcessing, timeout=10000)
+
+    decrypted_path = tmp_path / "generated_pass_test (1).txt"
+    assert decrypted_path.is_file()
+    assert (
+        decrypted_path.read_text(encoding="utf-8")
+        == "protected with generated passphrase"
+    )
