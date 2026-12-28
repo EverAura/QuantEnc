@@ -111,6 +111,7 @@ jobs:
 
   build:
     needs: [prepare]
+    if: always() && needs.prepare.result == 'success'
     name: Build (${{ matrix.platform_name }})
     strategy:
       fail-fast: false
@@ -285,7 +286,7 @@ jobs:
           retention-days: 5
 
       - name: Upload assets to Draft Release
-        if: needs.prepare.outputs.is_release == 'true'
+        if: success() && needs.prepare.outputs.is_release == 'true'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.release_tag }}
