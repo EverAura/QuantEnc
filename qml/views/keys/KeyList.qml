@@ -323,7 +323,7 @@ Item {
                             anchors.centerIn: parent
                             text: "qr_code_2"
                             font.pixelSize: 17
-                            color: shareKeyMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
+                            color: shareInlineMouse.containsMouse ? Theme.textPrimary : Theme.textSecondary
                         }
 
                         MouseArea {
