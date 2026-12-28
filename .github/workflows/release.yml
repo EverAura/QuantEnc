@@ -18,7 +18,7 @@ jobs:
   test:
     name: Gate Test (${{ matrix.os }})
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
@@ -58,6 +58,7 @@ jobs:
 
   prepare:
     needs: [test]
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     outputs:
       release_tag: ${{ steps.meta.outputs.release_tag }}
